@@ -1,0 +1,28 @@
+version: '3'
+services:
+  db:
+    image: mariadb:12.2.2
+    volumes:
+      - ./.data:/var/lib/mysql
+    restart: always
+    expose: [3306]
+    environment:
+      MYSQL_DATABASE: customers
+      MYSQL_USER: customers
+      MYSQL_PASSWORD: ${CUSTOMERS_DB_PASSWORD:-customers}
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    healthcheck:
+      test: [ 'CMD', 'healthcheck.sh', '--connect', '--innodb_initialized' ]
+      interval: 3s
+      retries: 5
+  api:
+    build:
+      context: .
+    ports:
+      - 8080:8080
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${CUSTOMERS_DB_PASSWORD:-customers}
+    depends_on:
+      db:
+        condition: service_healthy
